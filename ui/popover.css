@@ -33,9 +33,12 @@ body.popover.pv-in { animation: pv-in 160ms ease-out; }
 }
 .pv-dot.on { background: var(--success); box-shadow: var(--status-halo); }
 .pv-name {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0;
   font: 600 11px var(--font-mono); letter-spacing: .16em;
-  color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--text); white-space: nowrap;
 }
+.pv-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; } /* 型号太长时省略，连接方式的图标不动 */
+.pv-name .link-ico { width: 13px; height: 13px; }
 .pv-state {
   margin-left: auto; flex: none;
   font: 400 10px var(--font-mono); color: var(--text-muted); white-space: nowrap;
@@ -90,7 +93,7 @@ body.popover.pv-in { animation: pv-in 160ms ease-out; }
 /* 绿字 = 鼠标正在运行的那一份配置（与主界面底栏配置键、读数屏的含义一致） */
 .pv-v.run { color: var(--success); }
 /* 读数变了短促亮一下（.value-flash 的动画定义在共用的 style.css 里） */
-.pv-name.value-flash, .pv-state.value-flash, .pv-num.value-flash, .pv-v.value-flash { animation: value-flash 180ms var(--ease-out, ease-out); }
+.pv-name-text.value-flash, .pv-state.value-flash, .pv-num.value-flash, .pv-v.value-flash { animation: value-flash 180ms var(--ease-out, ease-out); }
 .pv-v.dim { color: var(--text-muted); }
 
 /* ── 底部入口 ── */

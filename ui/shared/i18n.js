@@ -170,7 +170,9 @@ const messages = {
     trayLevelOf: '第 {n} 档 / 共 {m} 档',
     trayHint: '双击图标打开完整界面',
     chargingTag: '充电中',
-    linkWired: '有线',
+    linkWiredTitle: '有线连接',
+    linkWireless: '无线连接',
+    link8kReceiver: '8K 接收器',
   },
 
   en: {
@@ -334,7 +336,9 @@ const messages = {
     trayLevelOf: 'Level {n} of {m}',
     trayHint: 'Double-click the icon for the full app',
     chargingTag: 'Charging',
-    linkWired: 'Wired',
+    linkWiredTitle: 'Wired connection',
+    linkWireless: 'Wireless connection',
+    link8kReceiver: '8K receiver',
   },
 };
 

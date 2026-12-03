@@ -54,6 +54,7 @@ const RESET_ARM_MS = 6000; // 等第二下的时间，过了就当作取消
 
 import { applyTheme } from './shared/theme.js';
 import { mouseArtFor, artLayout } from './shared/mouse-art.js';
+import { drawLinkIcon, linkTitle as linkTitleText } from './shared/link-icon.js';
 
 const $ = (sel) => document.querySelector(sel);
 const t = (key, vars) => window.i18n.t(key, vars);
@@ -1010,14 +1011,24 @@ async function syncFromDevice() {
 const sensorNameOf = (info) => (info.sensor === state.constants.sensors.PAW3950.id ? 'PAW3950' : 'PAW3395');
 
 /**
- * 连接方式标签：8K 接收器 → '8K'，有线 → 「有线」，别的接收器不标。
+ * 连接方式：走接收器（无线）还是走线。图标见 shared/link-icon.js。
+ * 以前这里是一段文字——无线显示「8K」、有线显示「有线」，用户说「既不能体现是有线 / 无线，也不能体现出回报率」
+ * （回报率读数屏里本来就有），所以换成图标；「是不是 8K 接收器」挪进悬停提示（它决定高回报率能不能选）。
  * 鼠标插上线充电时，标题栏和读数屏从这里看出连接换了路
  */
-function linkTag() {
-  const info = state.modelInfo;
-  if (!info) return '';
-  if (info.is8KReceiver) return '8K';
-  return state.isWireless ? '' : t('linkWired');
+const isWirelessLink = () => !!state.isWireless;
+const linkTitle = () =>
+  linkTitleText(t, { wireless: isWirelessLink(), is8K: !!state.modelInfo?.is8KReceiver });
+
+/** 把连接方式的图标画到某个 <svg> 上；show 为假时藏起来。同一个连接方式不重画 */
+function renderLinkIcon(svg, show) {
+  svg.classList.toggle('hidden', !show);
+  if (!show) return;
+  const wireless = isWirelessLink();
+  if (svg._wireless !== wireless) {
+    drawLinkIcon(svg, { wireless });
+    svg._wireless = wireless;
+  }
 }
 
 /** 标题栏的连接状态与电量（连接状态文字由连接流程自己写，这里只管灯、型号、电量） */
@@ -1028,8 +1039,11 @@ function renderTitle() {
   const model = $('#deviceInfo');
   toggleShown(model, known, TITLE_BAR);
   if (known) {
-    putText(model, `${info.name || info.model} · ${sensorNameOf(info)}${linkTag() ? ` · ${linkTag()}` : ''}`);
+    const name = `${info.name || info.model} · ${sensorNameOf(info)}`;
+    putText($('#deviceModel'), name);
+    model.title = `${name} · ${linkTitle()}`; // 连接方式写在悬停提示里，图标只负责一眼看出有线 / 无线
   }
+  renderLinkIcon($('#linkIcon'), known);
   $('#connectBtn').textContent = state.connected ? t('disconnect') : t('connect');
 
   const batt = $('#battery');
@@ -1070,9 +1084,10 @@ function renderScreen() {
   $('#screen').classList.toggle('connected', on);
   $('#screenLed').className = `led round ${on ? 'ok' : 'off'}`;
   const info = state.modelInfo;
-  putText($('#screenName'), on && info
-    ? [info.name || info.model, linkTag()].filter(Boolean).join(' · ')
-    : '—');
+  const named = on && !!info;
+  putText($('#screenNameText'), named ? (info.name || info.model) : '—');
+  $('#screenName').title = named ? `${info.name || info.model} · ${linkTitle()}` : '';
+  renderLinkIcon($('#screenLinkIcon'), named);
 
   const idx = on ? clamp(baseline.currentDpi, 0, baseline.dpiValues.length - 1) : -1;
   const hero = $('#screenDpi');

@@ -19,6 +19,7 @@ const FILES = [
   'app.js',
   'popover.js',
   'shared/protocol.js',
+  'shared/link-icon.js',
   ...readdirSync(new URL('bridge/', UI)).filter((f) => f.endsWith('.js')).map((f) => `bridge/${f}`),
 ];
 const SOURCES = FILES.map((file) => ({ file, src: read(file) }));

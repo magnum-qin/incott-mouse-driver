@@ -12,7 +12,11 @@
 <body class="popover">
   <div class="pv-head">
     <span class="pv-dot" id="pvDot"></span>
-    <span class="pv-name" id="pvName">Incott</span>
+    <span class="pv-name" id="pvName">
+      <span class="pv-name-text" id="pvNameText">Incott</span>
+      <!-- 连接方式：插头 = 有线，电波 = 无线（shared/link-icon.js） -->
+      <svg id="pvLinkIcon" class="ico link-ico hidden" viewBox="0 0 20 20" aria-hidden="true"></svg>
+    </span>
     <span class="pv-state" id="pvState"></span>
   </div>
 

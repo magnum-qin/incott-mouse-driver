@@ -4,8 +4,10 @@
  * 只做三件事：把主进程推来的状态画到界面上、按 i18n 切换文案、把点击转成主进程动作。
  * 状态结构见主进程 trayStatus()：
  *   { connected, name, link, wireless, battery, charging, dpi, dpiIndex, levels, rate, profile, profileCount }
- * link 是连接方式代码（'8k' = 8K 接收器，'wired' = 有线，null = 不标），文案在这里按当前语言拼
+ * link 是连接方式代码（'8k' = 8K 接收器，'wired' = 有线，null = 其它接收器），wireless 说明是不是走接收器。
+ * 连接方式画成图标（插头 / 电波，shared/link-icon.js），文字只出现在悬停提示里
  */
+import { drawLinkIcon, linkTitle } from './shared/link-icon.js';
 
 'use strict';
 
@@ -16,7 +18,9 @@ const t = (key) => window.i18n.t(key);
 
 const el = {
   dot: document.getElementById('pvDot'),
-  name: document.getElementById('pvName'),
+  name: document.getElementById('pvNameText'),
+  nameWrap: document.getElementById('pvName'),
+  linkIcon: document.getElementById('pvLinkIcon'),
   state: document.getElementById('pvState'),
   battery: document.getElementById('pvBattery'),
   charging: document.getElementById('pvCharging'),
@@ -66,8 +70,17 @@ function render(status) {
   if (renderedLang !== window.i18n.getLang()) applyI18n();
 
   el.dot.classList.toggle('on', !!status.connected);
-  const link = status.link === '8k' ? '8K' : status.link === 'wired' ? t('linkWired') : '';
-  put(el.name, status.connected ? [status.name || 'Incott', link].filter(Boolean).join(' · ') : 'Incott');
+  const name = status.connected ? (status.name || 'Incott') : 'Incott';
+  put(el.name, name);
+  // 连接方式：图标 + 悬停提示（无线时带上是不是 8K 接收器）。同一个连接方式不重画
+  const linkKnown = !!status.connected && (status.link === 'wired' || !!status.wireless);
+  const wireless = status.link !== 'wired';
+  el.linkIcon.classList.toggle('hidden', !linkKnown);
+  el.nameWrap.title = linkKnown ? `${name} · ${linkTitle(t, { wireless, is8K: status.link === '8k' })}` : '';
+  if (linkKnown && el.linkIcon._wireless !== wireless) {
+    drawLinkIcon(el.linkIcon, { wireless });
+    el.linkIcon._wireless = wireless;
+  }
 
   if (!status.connected) {
     put(el.state, t('notConnected'));

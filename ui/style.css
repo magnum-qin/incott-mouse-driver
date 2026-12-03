@@ -364,7 +364,12 @@ body.lang-switched, body.theme-switched { animation: lang-switched var(--t-base)
 .status .link.bad { color: var(--danger); }
 /* 型号、转圈、电量：显隐由 app.js 的 toggleShown 带着宽度一起走（右边的东西是固定的，
    瞬间显隐会让左边的状态文字横跳），这里不再各自写进场动画 */
-.status .model { font: 400 var(--fs-11) var(--font-mono); color: var(--text-dim); white-space: nowrap; }
+/* 型号 + 连接方式的图标（插头 / 电波）：图标和文字同一行、垂直居中 */
+.status .model {
+  display: inline-flex; align-items: center; gap: 7px;
+  font: 400 var(--fs-11) var(--font-mono); color: var(--text-dim); white-space: nowrap;
+}
+.link-ico { flex: none; width: 15px; height: 15px; }
 .spinner {
   flex: none; width: 14px; height: 14px; border-radius: 50%;
   border: 2px solid var(--border-strong); border-top-color: var(--accent);
@@ -690,8 +695,10 @@ input:disabled + .tog { opacity: .4; border-color: var(--border-strong); }
 .screen-head { display: flex; align-items: center; gap: 8px; }
 .screen-head .lbl { font-size: var(--fs-11); font-weight: 600; letter-spacing: .1em; color: var(--text-muted); }
 .screen-head .name {
-  margin-left: auto; font: 400 var(--fs-11) var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  margin-left: auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px;
+  font: 400 var(--fs-11) var(--font-mono); white-space: nowrap;
 }
+.screen-head .name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } /* 型号太长时省略，图标不动 */
 .screen .art { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 96px; padding: 8px 0; }
 .screen .art svg { height: 100%; max-height: 214px; width: auto; }
 .screen .hero {

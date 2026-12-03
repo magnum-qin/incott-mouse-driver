@@ -22,6 +22,7 @@ let device = null; // 当前设备（Rust 持有真实句柄）：{ path, produc
 let deviceInfo = null; // 0x8F 型号信息（parseModelInfo 结果）
 let batteryLevel = null; // 最近一次读到的电量（托盘显示）
 let batteryCharging = false;
+let batteryReported = false; // 这条连接上收到过设备的电量上报（收到之前，手里的电量只能算「上一次的读数」）
 let lastPushDpi = null; // 上一次推送的 DPI 索引（检测鼠标 DPI 键切换）
 let lastPushProfile = null; // 上一次推送的配置序号（检测鼠标上的配置切换键）
 let writing = false; // 写操作进行中（电量轮询跳过，避免打断 apply/宏上传序列）
@@ -479,6 +480,7 @@ async function openDevice(pathArg) {
   wanted = true;
   linkLost = false;
   steadyBattery.reset(); // 换了上报来源：下一个读数直接采纳
+  batteryReported = false; // 新的连接：还没收到过这条连接上的上报
   deviceInfo = await withIo(() => readDeviceInfo()); // 连接即识别型号/传感器/8K 接收器（失败为 null）
   lastPushDpi = null; // 新连接重新建立推送基线
   lastPushProfile = null;
@@ -606,11 +608,13 @@ async function exec(action, ...args) {
 async function read(readType, ...args) {
   if (readType === 'battery') {
     const fresh = await withDevice(() => readBattery());
-    // 读不到（无线时这条命令不带电量）：给上一次知道的，标上 remembered 让界面注明
+    // 读不到（无线时这条命令不带电量）：手里是什么就给什么
     const val = fresh || recallBattery();
     if (!val) throw new Error('设备未响应（可能处于休眠状态）');
-    if (fresh) updateTrayBattery(val.level, val.charging); // 手动刷新同步托盘
-    return { level: val.level, charging: val.charging, remembered: !fresh };
+    if (fresh) setBatteryFromRead(fresh); // 手动刷新同步托盘；充电标志不从这里来（见 setBatteryFromRead）
+    // 「上一次的读数」只标到这条连接上的第一包上报为止。以前只要读命令读不到就标，于是无线下
+    // 每分钟的刷新都把它标成上一次的，等下一包上报（几秒）才改回来——鼠标明明醒着也在报
+    return { level: batteryLevel, charging: batteryCharging, remembered: !fresh && !batteryReported };
   }
   const def = READ_ACTIONS[readType];
   if (!def) throw new Error(`未知读取: ${readType}`);
@@ -771,6 +775,16 @@ function updateTrayBattery(battery, charging) {
   broadcastTrayStatus();
 }
 
+/**
+ * 读命令（0x89）拿到的电量。充电标志只信设备的主动上报：实测插线充电时上报里带着这一位（b0 = 228 → 100%），
+ * 0x89 回来的却不带（100）。照 0x89 办的话，每分钟的轮询和点一下电量图标都会把「充电中」清掉，
+ * 3 秒后下一包上报再点回来，看着就是一闪。所以 0x89 只用来更新电量；它哪天要是带了充电位，也只往「充电中」改，不清。
+ * （上报每 3 秒一包，鼠标充满、停下充电后由它把标志收回去）
+ */
+function setBatteryFromRead(val) {
+  updateTrayBattery(val.level, val.charging ? true : undefined);
+}
+
 // ── 上一次知道的电量 ───────────────────────────────────────
 // 无线（8K 接收器）时读命令不带电量，电量只能等鼠标上报；鼠标睡着以后既不应答也不上报
 // （docs/protocol.md §4）。刚启动、刚换路、刚重连的那一会儿手里可能什么都没有：先把上一次知道的拿出来显示。
@@ -812,7 +826,7 @@ async function pollBattery() {
   if (!device || writing) return; // 未连接或正在写，跳过本次
   try {
     const val = await withIo(() => readBattery());
-    if (val != null) updateTrayBattery(val.level, val.charging);
+    if (val != null) setBatteryFromRead(val);
     else if (batteryLevel == null) recallBattery(); // 刚换了一条连接：先显示上一次知道的，等鼠标上报
   } catch (e) {
     if (isDeviceGoneError(e)) handleDeviceGone(e);
@@ -834,6 +848,7 @@ function onData(buf) {
   if (!device) return;
   const s = P.parseStatusPush(buf);
   if (!s) return;
+  batteryReported = true;
   // 有线上报每 3 秒一次，读数会在相邻两个值之间抖动：压一下再给人看
   const level = device.isWireless ? s.power : steadyBattery.push(s.power);
   if (level !== batteryLevel || s.charging !== batteryCharging) {

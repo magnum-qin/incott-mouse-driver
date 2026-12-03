@@ -22,7 +22,11 @@
         <span id="deviceLabel" data-i18n="notConnected">未连接设备</span>
       </span>
       <span id="deviceSpinner" class="spinner hidden" aria-hidden="true"></span>
-      <span id="deviceInfo" class="model hidden"></span>
+      <span id="deviceInfo" class="model hidden">
+        <span id="deviceModel"></span>
+        <!-- 连接方式：插头 = 有线，电波 = 无线（shared/link-icon.js） -->
+        <svg id="linkIcon" class="ico link-ico" viewBox="0 0 20 20" aria-hidden="true"></svg>
+      </span>
       <button id="battery" class="batt hidden" type="button" data-i18n-title="batteryHint">
         <span class="cell" aria-hidden="true"></span><span id="batteryVal">--</span>%
       </button>
@@ -268,7 +272,10 @@
         <div class="screen-head">
           <span class="led round off" id="screenLed" aria-hidden="true"></span>
           <span class="lbl" data-i18n="panelDevice">设备</span>
-          <span class="name" id="screenName">—</span>
+          <span class="name" id="screenName">
+            <span id="screenNameText">—</span>
+            <svg id="screenLinkIcon" class="ico link-ico" viewBox="0 0 20 20" aria-hidden="true"></svg>
+          </span>
         </div>
         <div class="art" id="screenArt" aria-hidden="true">
           <svg viewBox="0 0 120 168">
