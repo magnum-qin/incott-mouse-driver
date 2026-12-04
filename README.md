@@ -59,9 +59,14 @@
 
 ## 安装
 
-到 [Releases](https://github.com/magnum-qin/incott-mouse-driver/releases/latest) 下载安装包
-（`Incott.Mouse.Driver_x.y.z_x64-setup.exe`，约 1.4 MB），双击安装。仅支持 Windows 10 / 11；
-需要 WebView2 运行时（Windows 11 自带，缺少时安装包会联网下载）。想自己编译见下面「开发」。
+到 [Releases](https://github.com/magnum-qin/incott-mouse-driver/releases/latest) 下载安装包，双击安装。仅支持 Windows 10 / 11；
+需要 WebView2 运行时（Windows 11 自带，缺少时安装包会联网下载）。
+
+- x64（常见的 Intel / AMD 电脑）：`Incott.Mouse.Driver_x.y.z_x64-setup.exe`，约 1.4 MB
+- ARM64（Windows on ARM 设备，如骁龙笔记本）：`Incott.Mouse.Driver_x.y.z_arm64-setup.exe`，约 1.3 MB（v1.0.4 起提供）
+
+**ARM64 版目前只做到了编译和打包核对，还没在 ARM64 设备上实际运行过**，读鼠标这部分以实测为准。
+想自己编译见下面「开发」。
 
 ## 开发
 
@@ -73,6 +78,14 @@ npm test           # node --test，77 项：协议层、配置格式、键位显
 cd src-tauri && cargo test --release   # 托盘图标的画法（方框 / 实心与变灰 / 灯色 / 跟随主题 / 和邻居差不多大小）和主题的取值，7 项
 npm run dev        # 开发模式
 npm run build      # 产出 NSIS 安装包（src-tauri/target/release/bundle/nsis/）
+```
+
+编 ARM64 版是在同一台电脑上交叉编译，要多装两样：Rust 的 ARM64 目标（`rustup target add aarch64-pc-windows-msvc`）
+和 Visual Studio 的「MSVC C++ ARM64/ARM64EC 生成工具」（HID 库要为目标平台编一份 C 代码，需要 ARM64 版的 C 编译器）。然后：
+
+```bash
+npm run build -- --target aarch64-pc-windows-msvc
+# 安装包在 src-tauri/target/aarch64-pc-windows-msvc/release/bundle/nsis/
 ```
 
 改界面不用插鼠标也不用打包——预览环境把真实界面跑在模拟数据上：
@@ -195,8 +208,11 @@ Rust 只提供原始 HID 读写（`hid_send_feature / hid_get_feature / hid_writ
   就是充电电流撤掉后电压回落的形状。所以插线时的数偏高，别当成已经充满。
 - **进了软件自动连接**在真机上验证了（鼠标在线上：启动后约 3 秒显示「已连接」，不用点任何东西，配置一次读全）。
   无线下鼠标睡着时「先显示上一次的读数」也在真机上验证过（启动、以及连接丢失后自动接回两种情况）。
-  接收器拔了再插回来自动重连、拔线后自动回到接收器、休眠的鼠标醒来后补读配置，这三条只在预览环境里验证过
+  拔线后自动回到接收器也在真机上验过了（2026-12-03：拔线后 1 秒内切到无线，2 秒后收到第一包上报）。
+  接收器拔了再插回来自动重连、休眠的鼠标醒来后补读配置，这两条只在预览环境里验证过
   （分别需要真的拔插、和一只正在休眠的无线鼠标）。
+- **ARM64 安装包没在真机上跑过**：只核对到编译、打包和产物的架构（v1.0.4）。读鼠标靠的是 Windows 的 HID 接口，
+  这部分要在 Windows on ARM 的设备上验证。
 
 ## 实机调试提示
 
